@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { supabase } from '../lib/supabase';
-import { View, ActivityIndicator, StyleSheet, Image } from 'react-native';
+import { View, ActivityIndicator, StyleSheet, Image, Platform, Alert } from 'react-native';
 
 export default function RootLayout() {
   const [isLoading, setIsLoading] = useState(true);
@@ -13,7 +13,7 @@ export default function RootLayout() {
 
   useEffect(() => {
     // Listen for auth state changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (_event: any, session: any) => {
       if (session?.user) {
         const { data: profile } = await supabase
           .from('profiles')
@@ -58,7 +58,12 @@ export default function RootLayout() {
       // Logged in — redirect away from landing/login/register
       if (isLanding || segments[0] === 'login' || segments[0] === 'register') {
         if (userRole === 'admin') {
-          router.replace('/admin');
+          if (Platform.OS !== 'web') {
+            Alert.alert('Akses Ditolak', 'Panel Admin hanya dapat diakses melalui website (Desktop/Laptop).');
+            supabase.auth.signOut();
+          } else {
+            router.replace('/admin');
+          }
         } else if (!isActive) {
           router.replace('/checkout');
         } else if (isActive) {

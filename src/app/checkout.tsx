@@ -207,7 +207,13 @@ export default function CheckoutScreen() {
           <Text style={styles.subtitle}>
             Bukti pembayaran Anda sedang diproses oleh admin. Anda dapat mengubah password sewaktu-waktu di pengaturan profil.
           </Text>
-          <TouchableOpacity style={styles.primaryBtn} onPress={() => router.push('/')}>
+          <TouchableOpacity 
+            style={styles.primaryBtn} 
+            onPress={async () => {
+              await supabase.auth.signOut(); // Log out untuk melepas guard trap
+              router.replace('/');
+            }}
+          >
             <Text style={styles.primaryBtnText}>Kembali ke Beranda</Text>
           </TouchableOpacity>
         </View>

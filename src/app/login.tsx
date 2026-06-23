@@ -81,6 +81,12 @@ export default function LoginScreen() {
         }
 
         if (profile.role === 'admin') {
+          if (Platform.OS !== 'web') {
+            showAlert('Akses Ditolak', 'Panel Admin hanya dapat diakses melalui website (Desktop/Laptop).');
+            await supabase.auth.signOut();
+            setLoading(false);
+            return;
+          }
           router.replace('/admin');
         } else if (profile.is_active) {
           router.replace('/dashboard');

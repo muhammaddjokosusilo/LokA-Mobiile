@@ -29,11 +29,28 @@ const SSRSafeStorage = {
   },
 };
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
-  auth: {
-    storage: Platform.OS === 'web' ? SSRSafeStorage : AsyncStorage,
-    autoRefreshToken: true,
-    persistSession: true,
-    detectSessionInUrl: false,
-  },
-});
+export const supabase = (supabaseUrl && supabaseAnonKey)
+  ? createClient(supabaseUrl, supabaseAnonKey, {
+      auth: {
+        storage: Platform.OS === 'web' ? SSRSafeStorage : AsyncStorage,
+        autoRefreshToken: true,
+        persistSession: true,
+        detectSessionInUrl: false,
+      },
+    })
+  : {
+      auth: {
+        onAuthStateChange: () => ({ data: { subscription: { unsubscribe: () => {} } } }),
+        getSession: async () => ({ data: { session: null } }),
+        getUser: async () => ({ data: { user: null } }),
+        signOut: async () => {},
+      },
+      from: () => ({
+        select: () => ({
+          order: () => Promise.resolve({ data: [] }),
+          eq: () => ({
+            single: () => Promise.resolve({ data: null, error: new Error('Supabase not configured') }),
+          }),
+        }),
+      }),
+    } as any;

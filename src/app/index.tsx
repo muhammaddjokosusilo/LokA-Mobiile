@@ -10,22 +10,23 @@ export default function App() {
   const [courses, setCourses] = useState<any[]>([]);
   const scrollViewRef = useRef<ScrollView>(null);
   const [offsets, setOffsets] = useState({ home: 0, programs: 0, about: 0, contact: 0 });
+  const [activeSection, setActiveSection] = useState<'home' | 'programs' | 'about' | 'contact'>('home');
 
   const [contactName, setContactName] = useState('');
   const [contactEmail, setContactEmail] = useState('');
   const [contactMessage, setContactMessage] = useState('');
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
+    supabase.auth.getSession().then(({ data }: any) => {
+      setSession(data?.session);
     });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event: any, session: any) => {
       setSession(session);
     });
 
     // Fetch programs/courses
-    supabase.from('courses').select('*').order('id').then(({ data }) => {
+    supabase.from('courses').select('*').order('id').then(({ data }: any) => {
       if (data) setCourses(data);
     });
 
@@ -33,10 +34,29 @@ export default function App() {
   }, []);
 
   const scrollToSection = (section: 'home' | 'programs' | 'about' | 'contact') => {
+    const headerHeight = 80;
+    const targetY = section === 'home' ? 0 : Math.max(0, offsets[section] - headerHeight);
     scrollViewRef.current?.scrollTo({
-      y: offsets[section],
+      y: targetY,
       animated: true
     });
+    setActiveSection(section);
+  };
+
+  const handleScroll = (event: any) => {
+    const yOffset = event.nativeEvent.contentOffset.y;
+    const headerHeight = 80;
+    const scrollPosition = yOffset + headerHeight + 100; // threshold to trigger early
+
+    if (scrollPosition >= offsets.contact) {
+      setActiveSection('contact');
+    } else if (scrollPosition >= offsets.about) {
+      setActiveSection('about');
+    } else if (scrollPosition >= offsets.programs) {
+      setActiveSection('programs');
+    } else {
+      setActiveSection('home');
+    }
   };
 
   const handleContactSubmit = () => {
@@ -54,18 +74,79 @@ export default function App() {
     setContactMessage('');
   };
 
+  // ===== MOBILE WELCOME SCREEN =====
+  if (Platform.OS !== 'web') {
+    return (
+      <View style={mobileStyles.container}>
+        {/* Background gradient effect */}
+        <View style={mobileStyles.bgCircle1} />
+        <View style={mobileStyles.bgCircle2} />
+
+        <View style={mobileStyles.content}>
+          {/* Logo */}
+          <View style={mobileStyles.logoContainer}>
+            <Image
+              source={require('../../assets/images/splash-icon.png')}
+              style={mobileStyles.logo}
+              resizeMode="contain"
+            />
+          </View>
+
+          {/* App Name */}
+          <Text style={mobileStyles.appName}>LokA</Text>
+          <Text style={mobileStyles.tagline}>
+            Wujudkan Karir Internasional Anda
+          </Text>
+          <Text style={mobileStyles.description}>
+            Program pelatihan profesional dan sertifikasi global untuk mempersiapkan Anda menghadapi dunia kerja internasional.
+          </Text>
+        </View>
+
+        {/* Buttons */}
+        <View style={mobileStyles.buttonContainer}>
+          <TouchableOpacity
+            style={mobileStyles.loginBtn}
+            onPress={() => router.push('/login')}
+          >
+            <Text style={mobileStyles.loginBtnText}>Sign In</Text>
+          </TouchableOpacity>
+
+          <TouchableOpacity
+            style={mobileStyles.registerBtn}
+            onPress={() => router.push('/register')}
+          >
+            <Text style={mobileStyles.registerBtnText}>Sign Up</Text>
+          </TouchableOpacity>
+
+          <Text style={mobileStyles.footerText}>
+            © 2024 LPK LokA Indonesia
+          </Text>
+        </View>
+      </View>
+    );
+  }
+
+  // ===== WEB LANDING PAGE =====
   return (
-    <ScrollView ref={scrollViewRef} style={styles.container} contentContainerStyle={styles.contentContainer}>
-      {/* Header */}
+    <View style={styles.container}>
+      {/* Floating Header */}
       <View style={[styles.header, isLargeScreen ? styles.headerLarge : styles.headerSmall]}>
         <TouchableOpacity onPress={() => scrollToSection('home')}><Text style={styles.logo}>LokA</Text></TouchableOpacity>
         
         {isLargeScreen && (
           <View style={styles.navLinks}>
-            <TouchableOpacity onPress={() => scrollToSection('home')}><Text style={[styles.navText, styles.navTextActive]}>Home</Text></TouchableOpacity>
-            <TouchableOpacity onPress={() => scrollToSection('programs')}><Text style={styles.navText}>Programs</Text></TouchableOpacity>
-            <TouchableOpacity onPress={() => scrollToSection('about')}><Text style={styles.navText}>About</Text></TouchableOpacity>
-            <TouchableOpacity onPress={() => scrollToSection('contact')}><Text style={styles.navText}>Contact</Text></TouchableOpacity>
+            <TouchableOpacity onPress={() => scrollToSection('home')}>
+              <Text style={[styles.navText, activeSection === 'home' && styles.navTextActive]}>Home</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={() => scrollToSection('programs')}>
+              <Text style={[styles.navText, activeSection === 'programs' && styles.navTextActive]}>Programs</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={() => scrollToSection('about')}>
+              <Text style={[styles.navText, activeSection === 'about' && styles.navTextActive]}>About</Text>
+            </TouchableOpacity>
+            <TouchableOpacity onPress={() => scrollToSection('contact')}>
+              <Text style={[styles.navText, activeSection === 'contact' && styles.navTextActive]}>Contact</Text>
+            </TouchableOpacity>
           </View>
         )}
 
@@ -77,15 +158,23 @@ export default function App() {
           ) : (
             <>
               <TouchableOpacity style={styles.loginBtn} onPress={() => router.push('/login')}>
-                <Text style={styles.loginText}>Login</Text>
+                <Text style={styles.loginText}>Sign In</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.registerBtn} onPress={() => router.push('/register')}>
-                <Text style={styles.registerText}>Register</Text>
+                <Text style={styles.registerText}>Sign Up</Text>
               </TouchableOpacity>
             </>
           )}
         </View>
       </View>
+
+      <ScrollView 
+        ref={scrollViewRef} 
+        style={styles.scrollView} 
+        contentContainerStyle={styles.contentContainer}
+        onScroll={handleScroll}
+        scrollEventThrottle={16}
+      >
 
       {/* Hero Section */}
       <View 
@@ -312,6 +401,7 @@ export default function App() {
         </View>
       </View>
     </ScrollView>
+  </View>
   );
 }
 
@@ -320,15 +410,31 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#FFF8F0', // Very light peach/pink background
   },
+  scrollView: {
+    flex: 1,
+  },
   contentContainer: {
     flexGrow: 1,
   },
   header: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    zIndex: 10,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 20,
-    backgroundColor: '#FFF8F0',
+    paddingVertical: 16,
+    backgroundColor: 'rgba(255, 248, 240, 0.95)', // Semi-transparent matching #FFF8F0
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(139, 69, 19, 0.1)',
+    // Shadow for premium floating look
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 5,
   },
   headerLarge: {
     paddingHorizontal: 80,
@@ -395,12 +501,14 @@ const styles = StyleSheet.create({
   heroLarge: {
     flexDirection: 'row',
     paddingHorizontal: 80,
-    paddingVertical: 60,
+    paddingBottom: 60,
+    paddingTop: 140, // offset for floating header
   },
   heroSmall: {
     flexDirection: 'column',
     paddingHorizontal: 20,
-    paddingVertical: 40,
+    paddingBottom: 40,
+    paddingTop: 120, // offset for floating header
   },
   heroContent: {
     flex: 1,
@@ -761,4 +869,119 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: 'bold',
   }
+});
+
+// ===== MOBILE WELCOME SCREEN STYLES =====
+const mobileStyles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#1A0E0A',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingVertical: 60,
+    paddingHorizontal: 30,
+    overflow: 'hidden',
+  },
+  bgCircle1: {
+    position: 'absolute',
+    top: -100,
+    right: -80,
+    width: 300,
+    height: 300,
+    borderRadius: 150,
+    backgroundColor: 'rgba(139, 69, 19, 0.15)',
+  },
+  bgCircle2: {
+    position: 'absolute',
+    bottom: -60,
+    left: -100,
+    width: 250,
+    height: 250,
+    borderRadius: 125,
+    backgroundColor: 'rgba(160, 82, 45, 0.1)',
+  },
+  content: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  logoContainer: {
+    width: 120,
+    height: 120,
+    borderRadius: 30,
+    backgroundColor: 'rgba(139, 69, 19, 0.2)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 30,
+    borderWidth: 1,
+    borderColor: 'rgba(139, 69, 19, 0.3)',
+  },
+  logo: {
+    width: 70,
+    height: 70,
+  },
+  appName: {
+    fontSize: 48,
+    fontWeight: 'bold',
+    color: '#FFF',
+    letterSpacing: 2,
+    marginBottom: 12,
+  },
+  tagline: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#C4956A',
+    textAlign: 'center',
+    marginBottom: 16,
+  },
+  description: {
+    fontSize: 14,
+    color: 'rgba(255, 255, 255, 0.5)',
+    textAlign: 'center',
+    lineHeight: 22,
+    maxWidth: 320,
+  },
+  buttonContainer: {
+    width: '100%',
+    alignItems: 'center',
+    gap: 14,
+  },
+  loginBtn: {
+    width: '100%',
+    backgroundColor: '#8B4513',
+    paddingVertical: 16,
+    borderRadius: 12,
+    alignItems: 'center',
+    shadowColor: '#8B4513',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 6,
+  },
+  loginBtnText: {
+    color: '#FFF',
+    fontSize: 17,
+    fontWeight: 'bold',
+    letterSpacing: 0.5,
+  },
+  registerBtn: {
+    width: '100%',
+    backgroundColor: 'transparent',
+    paddingVertical: 16,
+    borderRadius: 12,
+    alignItems: 'center',
+    borderWidth: 1.5,
+    borderColor: 'rgba(139, 69, 19, 0.5)',
+  },
+  registerBtnText: {
+    color: '#C4956A',
+    fontSize: 17,
+    fontWeight: '600',
+    letterSpacing: 0.5,
+  },
+  footerText: {
+    color: 'rgba(255, 255, 255, 0.25)',
+    fontSize: 12,
+    marginTop: 16,
+  },
 });
