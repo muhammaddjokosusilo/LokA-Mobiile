@@ -86,7 +86,7 @@ export default function App() {
           {/* Logo */}
           <View style={mobileStyles.logoContainer}>
             <Image
-              source={require('../../assets/images/splash-icon.png')}
+              source={require('../../assets/PICK.png')}
               style={mobileStyles.logo}
               resizeMode="contain"
             />
@@ -108,14 +108,14 @@ export default function App() {
             style={mobileStyles.loginBtn}
             onPress={() => router.push('/login')}
           >
-            <Text style={mobileStyles.loginBtnText}>Sign In</Text>
+            <Text style={mobileStyles.loginBtnText}>Masuk</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
             style={mobileStyles.registerBtn}
             onPress={() => router.push('/register')}
           >
-            <Text style={mobileStyles.registerBtnText}>Sign Up</Text>
+            <Text style={mobileStyles.registerBtnText}>Register</Text>
           </TouchableOpacity>
 
           <Text style={mobileStyles.footerText}>
@@ -158,10 +158,10 @@ export default function App() {
           ) : (
             <>
               <TouchableOpacity style={styles.loginBtn} onPress={() => router.push('/login')}>
-                <Text style={styles.loginText}>Sign In</Text>
+                <Text style={styles.loginText}>Masuk</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.registerBtn} onPress={() => router.push('/register')}>
-                <Text style={styles.registerText}>Sign Up</Text>
+                <Text style={styles.registerText}>Register</Text>
               </TouchableOpacity>
             </>
           )}

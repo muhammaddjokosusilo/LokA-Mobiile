@@ -86,7 +86,7 @@ export default function RootLayout() {
   if (isLoading) {
     return (
       <View style={styles.loadingContainer}>
-        <Image source={require('../../assets/images/splash-icon.png')} style={styles.splashImage} />
+        <Image source={require('../../assets/PICK.png')} style={styles.splashImage} />
         <ActivityIndicator size="large" color="#FFF" style={{ marginTop: 20 }} />
       </View>
     );
